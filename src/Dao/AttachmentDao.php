@@ -10,6 +10,7 @@ use Edith\Admin\Models\EdithAttachmentUse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -79,90 +80,66 @@ class AttachmentDao extends ModelDao
     /**
      * @param Request $request
      * @param int $platform_id
+     * @param bool $remote
      * @return array|null
      * @throws DaoException
      */
-    public function upfile(Request $request, int $platform_id = 0)
+    public function upfile(Request $request, int $platform_id = 0, bool $remote = true)
     {
-        $before = new AttachmentUploadBefore($request, $platform_id);
+        $file = $request->file('file') ?? $request->file('files');
+        if (!$file) {
+            throw new DaoException('文件不存在.');
+        }
+        $before = new AttachmentUploadBefore($file, $platform_id, $remote);
         event($before); // 执行上传前事件，用于上传前的处理
 
-        if (!($file = $before->file)) { // 如无工具模块事件存储文件 进行本地上传
-            $file = $this->localUpload($request);
+        if (!($attachment = $before->attachment)) { // 如无工具模块事件存储文件 进行本地上传
+            $attachment = $this->localUpload($file);
         }
-        if (!isset($file['path']) && !isset($file['url'])) {
+        if (!isset($attachment['path']) && !isset($attachment['url'])) {
             throw new DaoException('上传失败');
         }
 
-        if (!isset($file['id'])) { // 如果不存在模型索引ID 执行上传后事件
-            $after = new AttachmentUploadAfter($request, $file, $platform_id);
+        if (!isset($attachment['id'])) { // 如果不存在模型索引ID 执行上传后事件
+            $after = new AttachmentUploadAfter($request, $attachment, $platform_id);
             event($after);
             $result = [
                 'id' => $after->fileId,
-                'url' => $file['url'] ?? $file['path'],
-                'size' => $file['size'],
-                'name' => $file['name']
+                'url' => asset($attachment['url'] ?? $attachment['path']),
+                'size' => $attachment['size'],
+                'name' => $attachment['name']
             ];
         } else {
-            $result = $file;
+            $result = $attachment;
         }
         return $result;
     }
 
     /**
      * 本地上传图片
-     * @param Request $request
+     * @param UploadedFile $file
      * @return array
-     * @throws \Edith\Admin\Exceptions\DaoException
+     * @throws DaoException
      */
-    protected function localUpload(Request $request): array
+    public function localUpload(UploadedFile $file): array
     {
-        $file = $request->file('file') ?? $request->file('files');
-        if (!$file) {
-            throw new DaoException('文件不存在.');
-        }
-        $md5 = md5_file($file->getRealPath());
-        $name = $file->getClientOriginalName();
+        $path = $file->store('uploads/attachments', 'public');
+        // 获取文件大小
+        $size = Storage::disk('public')->size($path);
 
-        $hasPicture = $this->query()->where('md5', $md5)->first();
-
-        // 不存在文件，则插入数据库
-        if (!$hasPicture) {
-            $path = $file->store('uploads/attachments', 'public');
-            // 获取文件大小
-            $size = Storage::disk('public')->size($path);
-
-            // 数据
-            $data = [
-                'category_id' => \request()->input('category_id', 0),
-                'name' => $name,
-                'size' => $size,
-                'md5' => $md5,
-                'ext' => $file->getClientOriginalExtension(),
-                'mime' => $file->getClientMimeType(),
-                'upload_ip' => \request()->ip(),
-                'path' => $path,
-                'url' => env('WEB_SITE_SSL', false) !== false ? secure_asset(Storage::url($path)) : asset(Storage::url($path)),
-                'is_local' => true,
-            ];
-        } else {
-            if (str_starts_with($hasPicture->path, 'http')) {
-                $url = $hasPicture->path;
-            } else {
-                // 获取文件url，用于外部访问
-                $url = Storage::url($hasPicture->path);
-            }
-
-            $data = [
-                'id' => $hasPicture->id,
-                'name' => $name,
-                'url' => env('WEB_SITE_SSL', false) !== false ? secure_asset($url) : asset($url),
-                'size' => $hasPicture->size
-            ];
-        }
-
-        // 返回数据
-        return $data;
+        // 数据
+        return [
+            'category_id' => \request()->input('category_id', 0),
+            'name' => $file->getClientOriginalName(),
+            'size' => $size,
+            'md5' => md5_file($file->getRealPath()),
+            'ext' => $file->getClientOriginalExtension(),
+            'mime' => $file->getClientMimeType(),
+            'upload_ip' => \request()->ip(),
+            'path' => $path,
+            'url' => Storage::url($path),
+            'is_local' => true,
+        ];
     }
 
     /**

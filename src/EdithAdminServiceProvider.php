@@ -71,6 +71,7 @@ class EdithAdminServiceProvider extends ServiceProvider
         if (\request()->header('x-edith-version')) {
             $this->app->register(ExceptionServiceProvider::class);
         }
+        $this->setHttps();
     }
 
     /**

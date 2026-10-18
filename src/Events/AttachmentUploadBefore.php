@@ -1,7 +1,7 @@
 <?php
 namespace Edith\Admin\Events;
 
-use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Class AttachmentUploadBefore
@@ -11,10 +11,10 @@ use Illuminate\Http\Request;
 class AttachmentUploadBefore
 {
     /**
-     * Request 实例
-     * @var \Illuminate\Http\Request
+     * File
+     * @var \Illuminate\Http\UploadedFile
      */
-    public Request $request;
+    public UploadedFile $file;
 
     /**
      * 当前平台ID 0为控制台
@@ -26,17 +26,18 @@ class AttachmentUploadBefore
      * 上传文件信息
      * @var array|null
      */
-    public ?array $file = null;
+    public ?array $attachment = null;
 
     /**
      * 构造方法
      * AttachmentUploadBefore constructor.
-     * @param Request $request
+     * @param UploadedFile $file
      * @param int $platform_id
+     * @param bool $remote
      */
-    public function __construct(Request $request, int $platform_id = 0)
+    public function __construct(UploadedFile $file, int $platform_id = 0, public bool $remote = true)
     {
-        $this->request = $request;
+        $this->file = $file;
         $this->platform_id = $platform_id;
     }
 }

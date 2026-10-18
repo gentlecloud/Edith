@@ -21,6 +21,9 @@ class EventServiceProvider extends BaseServiceProvider
         ],
         \Edith\Admin\Events\AttachmentUploadAfter::class => [
             \Edith\Admin\Listeners\AttachmentUploadAfter::class
+        ],
+        \Edith\Admin\Events\AttachmentUploadBefore::class => [
+            \Edith\Admin\Listeners\AttachmentUploadBefore::class
         ]
     ];
 

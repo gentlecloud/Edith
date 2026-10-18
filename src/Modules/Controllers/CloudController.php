@@ -69,10 +69,13 @@ final class CloudController extends Controller
                         $zip->close();
                         $content['extract'] = true;
                     } catch (\Exception $e) {
-                        $content['err_msg'] = $e->getMessage();
+                        $content['err_msg'] = "文件解压缩失败:" . $e->getMessage();
                     } finally {
                         @unlink($tempZipPath);
                     }
+                }
+                if ($moduleName == 'Core') {
+                    Cache::forget('"edith_admin_has_table_edith_modules"');
                 }
                 break;
             case 'verify':
