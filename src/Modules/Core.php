@@ -199,7 +199,11 @@ final class Core implements EdithModuleCoreInterface
                 ->all();
         });
         foreach ($modules as $key => $module) {
-            $name = $module['name'] ?? str_replace(str_replace('%s', '', $this->getPath()), '', $key);
+            if ($module instanceof \stdClass) {
+                $name = $module->name ?? str_replace(str_replace('%s', '', $this->getPath()), '', $key);
+            } else {
+                $name = $module['name'] ?? str_replace(str_replace('%s', '', $this->getPath()), '', $key);
+            }
             $path = sprintf($this->getPath(), $name);
             if (is_dir($path)) {
                 try {
