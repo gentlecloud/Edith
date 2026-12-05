@@ -25,8 +25,7 @@
     ],
     "require": {
         "php": "^8.1",
-        "laravel/framework": "~11|~12|~13",
-        "guzzlehttp/guzzle": "^7.2"
+        "laravel/framework": "~11|~12|~13"
     },
     "extra": {
         "laravel": {

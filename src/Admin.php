@@ -21,7 +21,7 @@ final class Admin
     /**
      * Edith version
      */
-    const version = '2.1.3';
+    const version = '2.1.6';
 
     /**
      * load current Composer

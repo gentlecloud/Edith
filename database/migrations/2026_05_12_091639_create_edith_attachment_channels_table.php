@@ -17,8 +17,10 @@ return new class extends Migration {
             $table->string('bucket', 64)->nullable();
             $table->string('domain')->nullable();
             $table->boolean('status')->default(1);
+            $table->boolean('is_custom')->default(0);
             $table->string('remark', 255)->nullable();
             $table->timestamps();
+            $table->index(['platform_id', 'channel_type', 'status', 'is_custom']);
         });
     }
 
